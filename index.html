@@ -621,6 +621,21 @@ select.field-control,select.select-control { color-scheme: dark; padding-inline:
   .currency-choice .opening-input { width: 62px; padding-inline: 7px; }
 }
 
+
+/* Keep account form actions in normal flow so they never cover currency choices. */
+@media (max-width: 760px) {
+  .account-editor .editor-actions {
+    position: static;
+    z-index: auto;
+    bottom: auto;
+    border-radius: 0;
+    background: transparent;
+    padding: 14px 0 0;
+    margin: 10px 0 0;
+    box-shadow: none;
+  }
+}
+
   </style>
   <script type="module">
 const CURRENCIES = [
