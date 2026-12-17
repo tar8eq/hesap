@@ -325,7 +325,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .topbar { margin-bottom: 15px; padding-bottom: 11px; }
   .title-group h1 { font-size: 15px; }
   .top-eyebrow { font-size: 8px; }
-  .today-label,.top-add { display: none; }
+  .today-label { display: none; }
+  .top-add { display: inline-flex; min-height: 38px; padding: 8px 11px; font-size: 9px; }
+  .top-add:not(.hidden) ~ .import-mobile { display: none; }
   .import-mobile { display: inline-flex; }
   .currency-strip { grid-template-columns: 1fr 1fr; gap: 7px; }
   .currency-line { min-height: 61px; border-radius: 9px; padding: 8px; }
@@ -368,7 +370,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .category-option { min-height: 35px; padding: 5px 6px; font-size: 9px; }
   .amount-input { min-height: 46px; font-size: 31px !important; }
   .amount-entry { min-height: 58px; }
-  .editor-actions { position: sticky; z-index: 3; bottom: calc(70px + env(safe-area-inset-bottom)); border-radius: 10px; background: rgba(18,20,25,.96); padding: 10px 7px 5px; margin: 11px -4px -4px; }
+  .editor-actions { position: static; z-index: auto; bottom: auto; border-radius: 0; background: transparent; padding: 14px 0 0; margin: 14px 0 0; box-shadow: none; }
   .save-button { flex: 1; }
   .mobile-nav { position: fixed; z-index: 30; right: 9px; bottom: calc(8px + env(safe-area-inset-bottom)); left: 9px; display: grid; grid-template-columns: 1fr 1fr 54px 1fr 1fr; align-items: center; gap: 2px; border: 1px solid rgba(255,255,255,.13); border-radius: 13px 34px 13px 13px; background: rgba(18,20,25,.96); padding: 5px; box-shadow: 0 12px 40px rgba(0,0,0,.42); backdrop-filter: blur(18px); }
   .mobile-link,.mobile-add { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 0; border-radius: 8px; background: transparent; color: #999aa0; padding: 5px 1px; font-size: 8px; font-weight: 600; }
@@ -882,11 +884,16 @@ function updateChrome() {
     const route = button.dataset.route;
     button.classList.toggle('active', (ui.route === route) || (ui.route.startsWith('transaction-') && route === 'transactions') || (ui.route.startsWith('account-') && route === 'accounts'));
   });
-  document.querySelector('.top-add').classList.toggle('hidden', ui.route === 'home' || ui.route === 'transaction-new' || ui.route === 'transaction-edit');
+  const topAdd = document.querySelector('.top-add');
+  const accountAction = ['home', 'accounts', 'account-detail'].includes(ui.route);
+  const hideTopAdd = ['account-new', 'account-edit', 'transaction-new', 'transaction-edit'].includes(ui.route);
+  topAdd.classList.toggle('hidden', hideTopAdd);
+  topAdd.dataset.action = accountAction ? 'new-account' : 'new-transaction';
+  topAdd.innerHTML = `<span aria-hidden="true">＋</span>${accountAction ? 'إضافة حساب' : 'حركة جديدة'}`;
   const mobileAdd = document.querySelector('.mobile-add');
   if (mobileAdd) {
-    mobileAdd.dataset.action = ui.route === 'home' ? 'new-account' : 'new-transaction';
-    mobileAdd.setAttribute('aria-label', ui.route === 'home' ? 'إضافة حساب' : 'حركة جديدة');
+    mobileAdd.dataset.action = 'new-transaction';
+    mobileAdd.setAttribute('aria-label', 'إضافة حركة جديدة');
   }
 }
 
@@ -1011,6 +1018,15 @@ function newTransactionDraft() {
 }
 
 function startNewTransaction(accountId = '') {
+  if (ui.route === 'transaction-new') {
+    showToast('أنت بالفعل في نموذج حركة جديدة. أكملها أو ألغِها أولاً.');
+    document.querySelector('[data-field="amount"]')?.focus({ preventScroll: true });
+    return;
+  }
+  if (ui.route === 'transaction-edit' || ui.route === 'account-new' || ui.route === 'account-edit') {
+    showToast('أكمل النموذج الحالي أو ألغِه قبل بدء حركة جديدة.', 'error');
+    return;
+  }
   if (!state.accounts.length) { showToast('أضف حساباً قبل تسجيل الحركة.', 'error'); accountDraft = newAccountDraft(); routeTo('account-new'); return; }
   transactionDraft = newTransactionDraft();
   if (accountId && findAccount(accountId)) transactionDraft.accountId = accountId;
